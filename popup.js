@@ -6,7 +6,8 @@ import {
     navigateTo,
 } from "./chrome.js";
 import { processUrl, isYoutubeUrl, getYoutubeVideoId } from "./url.js";
-import { findOnReddit, SOURCE_ARCHIVE } from "./reddit.js";
+import { findOnReddit } from "./reddit.js";
+import { SOURCE_ARCHIVE } from "./arctic_shift.js";
 import { popupDefaults } from "./query.js";
 import { calcAge } from "./utils.js";
 
