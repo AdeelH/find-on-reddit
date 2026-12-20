@@ -1,5 +1,10 @@
 import { clearCache, getTabById, getOptions } from "./chrome.js";
-import { processUrl, removeQueryString, isYoutubeUrl } from "./url.js";
+import {
+    processUrl,
+    removeQueryString,
+    isYoutubeUrl,
+    getYoutubeVideoId,
+} from "./url.js";
 import { findOnReddit } from "./reddit.js";
 import { bgOptions } from "./query.js";
 
@@ -76,19 +81,20 @@ async function autoSearch(tabId, url, retryCount = 0) {
     const isYt = isYoutubeUrl(url) && bgOpts.search.ytHandling;
     const exactMatch = bgOpts.search.exactMatch && !isYt;
     const urlToSearch = processUrl(url, bgOpts.search.ignoreQs, isYt);
+    const ytVideoId = isYt ? getYoutubeVideoId(url) : null;
     let posts;
     try {
         if (exactMatch) {
             posts = await searchExact(urlToSearch);
             if (bgOpts.autorun.retryExact && posts.length === 0) {
-                posts = await searchNonExact(urlToSearch);
+                posts = await searchNonExact(urlToSearch, ytVideoId);
             }
             if (bgOpts.autorun.alwaysBothExactAndNonExact) {
                 // don't return, just save to cache
-                await searchNonExact(urlToSearch);
+                await searchNonExact(urlToSearch, ytVideoId);
             }
         } else {
-            posts = await searchNonExact(urlToSearch);
+            posts = await searchNonExact(urlToSearch, ytVideoId);
             if (bgOpts.autorun.alwaysBothExactAndNonExact && !isYt) {
                 // don't return, just save to cache
                 await searchExact(urlToSearch);
@@ -116,8 +122,8 @@ async function searchExact(url) {
     return searchResults.posts;
 }
 
-async function searchNonExact(url) {
-    const searchResults = await findOnReddit(url, true, false);
+async function searchNonExact(url, ytVideoId = null) {
+    const searchResults = await findOnReddit(url, true, false, ytVideoId);
     return searchResults.posts;
 }
 

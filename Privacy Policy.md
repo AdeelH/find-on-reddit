@@ -13,12 +13,14 @@ The URLs accessed are used in the following ways
 	- https://api.reddit.com/search.json (non-exact search)
 	- https://api.reddit.com/info.json (exact search)
 	- https://api.reddit.com/duplicates (for every search).
+- If Reddit blocks the search and the "Archive Fallback" option is enabled (it is by default), to make an API request to the third-party Arctic Shift archive of Reddit posts (https://github.com/ArthurHeitmann/arctic_shift) to get search results. The API endpoint used is:
+	- https://arctic-shift.photon-reddit.com/api/posts/search
 - To store the URL and the corresponding search results locally via Chrome's Storage API, if caching is enabled.
 
 Neither the URLs nor the search results are transmitted or stored anywhere else, or used in any other way.
 
 ## Security
-- The API requests to Reddit are made over HTTPS.
+- The API requests to Reddit and Arctic Shift are made over HTTPS.
 - The Chrome Storage area where URLs and search results are cached is not encrypted (as stated here: https://developer.chrome.com/apps/storage).
 
 ## Changes to this policy

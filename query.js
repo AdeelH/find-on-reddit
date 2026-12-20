@@ -1,6 +1,9 @@
 /* search queries for retrieving user settings from chrome storage */
 export const oldReddit = false;
 
+// Search the Arctic Shift archive if Reddit blocks the search.
+export const archiveFallback = true;
+
 export const popupUi = {
     newtab: true,
     newtabInBg: true,
@@ -41,6 +44,7 @@ export const bgOptions = {
 export const DEFAULT_CACHE_PERIOD_MINS = 30;
 export const allOptions = {
     oldReddit: oldReddit,
+    archiveFallback: archiveFallback,
     autorun: autorun,
     blacklist: bgOptions.blacklist,
     cache: { period: DEFAULT_CACHE_PERIOD_MINS },
