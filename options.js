@@ -15,6 +15,7 @@ const CACHE_MAX = 60 * 24;
 async function saveOptions() {
     const options = {
         oldReddit: DOM.opts.oldReddit.prop("checked"),
+        archiveFallback: DOM.opts.archiveFallback.prop("checked"),
         popup: {
             newtab: DOM.opts.newtab.prop("checked"),
             newtabInBg: DOM.opts.newtabInBg.prop("checked"),
@@ -56,6 +57,9 @@ async function restoreOptions() {
 
     // old reddit
     DOM.opts.oldReddit.prop("checked", opts.oldReddit);
+
+    // archive fallback (undefined if options were saved before it existed)
+    DOM.opts.archiveFallback.prop("checked", opts.archiveFallback !== false);
 
     // popup
     DOM.opts.newtab.prop("checked", opts.popup.newtab);
@@ -105,6 +109,7 @@ function fetchDomHandles() {
         status: $("#status"),
         opts: {
             oldReddit: $("#old-reddit"),
+            archiveFallback: $("#archive-fallback"),
             exactMatch: $("#exact"),
             ignoreQs: $("#ignore-qs"),
             ytHandling: $("#yt"),

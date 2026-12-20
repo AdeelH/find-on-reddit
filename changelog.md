@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- If Reddit blocks the search, search the [Arctic Shift](https://github.com/ArthurHeitmann/arctic_shift) archive of Reddit posts instead, and show a note in the popup when results come from it (https://github.com/AdeelH/find-on-reddit/issues/59).
+    - Can be turned off with the new "Archive Fallback" option. It is on by default.
+
 ## v1.6.5
 
 - Re-enable search using a workaround that requires being logged in to Reddit in the browser.

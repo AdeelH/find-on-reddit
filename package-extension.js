@@ -17,6 +17,7 @@ const include = [
     "manifest.json",
     "Privacy Policy.md",
     // js
+    "arctic_shift.js",
     "background.js",
     "chrome.js",
     "options.js",

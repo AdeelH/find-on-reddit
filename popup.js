@@ -7,6 +7,7 @@ import {
 } from "./chrome.js";
 import { processUrl, isYoutubeUrl, getYoutubeVideoId } from "./url.js";
 import { findOnReddit } from "./reddit.js";
+import { SOURCE_ARCHIVE } from "./arctic_shift.js";
 import { popupDefaults } from "./query.js";
 import { calcAge } from "./utils.js";
 
@@ -143,8 +144,15 @@ function render(userClicked = false, isRetry = false) {
             isYt = isYoutubeUrl(url) && params.ytHandling;
             exactMatch = params.exactMatch && !isYt;
             let urlToSearch = processUrl(url, params.ignoreQs, isYt);
+            let ytVideoId = isYt ? getYoutubeVideoId(url) : null;
 
-            return findOnReddit(urlToSearch, useCache, exactMatch);
+            return findOnReddit(
+                urlToSearch,
+                useCache,
+                exactMatch,
+                ytVideoId,
+                () => setUiState("SEARCH_ARCHIVE"),
+            );
         })
         .then((searchResults) => {
             const posts = searchResults.posts;
@@ -154,6 +162,7 @@ function render(userClicked = false, isRetry = false) {
             setUiState("SEARCH_END", {
                 name: !exactMatch ? "exact" : "non-exact",
                 num: searchResults.other,
+                source: searchResults.source,
             });
         })
         .catch((e) => onRequestError(e, userClicked));
@@ -277,6 +286,13 @@ function setUiState(state, params = null) {
         case "SEARCH_BEGIN": {
             DOM.statusDiv.text("Searching ...");
             DOM.unavailableNotice.addClass("hidden");
+            DOM.archiveNotice.addClass("hidden");
+            break;
+        }
+        case "SEARCH_ARCHIVE": {
+            DOM.statusDiv.text(
+                "Reddit blocked the search. Searching the Arctic Shift archive ...",
+            );
             break;
         }
         case "SEARCH_END": {
@@ -287,6 +303,10 @@ function setUiState(state, params = null) {
                 DOM.otherResultsDiv.removeClass("hidden");
             }
             DOM.otherResultsNum.text(`${params.name} matches: ${params.num}`);
+            DOM.archiveNotice.toggleClass(
+                "hidden",
+                params.source !== SOURCE_ARCHIVE,
+            );
             break;
         }
         case "AJAX_ERROR": {
@@ -352,6 +372,7 @@ function fetchDomHandles() {
         otherResultsNum: $("#other-results-num"),
         statusDiv: $("#status"),
         unavailableNotice: $("#unavailable-notice"),
+        archiveNotice: $("#archive-notice"),
         urlInput: $("#url"),
         searchBtn: $("#url-submit"),
         ytChoice: $("#yt-choice"),

@@ -8,6 +8,7 @@
 
 	<script src="chrome.js" type="module"></script>
 	<script src="url.js" type="module"></script>
+	<script src="arctic_shift.js" type="module"></script>
 	<script src="reddit.js" type="module"></script>
 	<script src="query.js" type="module"></script>
 	<script src="popup.js" type="module"></script>
@@ -71,6 +72,14 @@
 			</form>
 		</div>
 		<div id="status" class="row search-status"></div>
+		<div id="archive-notice" class="row api-warning hidden">
+			<span class="glyphicon glyphicon-info-sign"></span>
+			Reddit blocked this search, so these results are from the
+			<a class="open-in-bg" href="https://github.com/ArthurHeitmann/arctic_shift" target="_blank" rel="noopener">Arctic Shift</a>
+			archive. The archive does not stay synced with Reddit in realtime, so scores and comment counts
+			may be out of date, and posts newer than 36 hours might show a score and comment count of 0 or 1.
+			Very recent posts may also be missing if the archive is running behind.
+		</div>
 		<div id="unavailable-notice" class="row notice hidden">
 			<h4>Reddit blocked this search</h4>
 			<p>
@@ -80,6 +89,9 @@
 			<p>
 				If you aren't logged in, log in to reddit.com and try again. If you are logged in and
 				still see this, Reddit has likely closed this workaround too.
+			</p>
+			<p>
+				You can also turn on the Arctic Shift archive fallback in the extension's options.
 			</p>
 			<p>
 				For updates or suggestions, see

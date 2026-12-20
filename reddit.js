@@ -1,5 +1,6 @@
 import { getOptions, searchCache, cache } from "./chrome.js";
 import { DEFAULT_CACHE_PERIOD_MINS } from "./query.js";
+import { searchArchive, SOURCE_ARCHIVE } from "./arctic_shift.js";
 
 // The logged-out .json API and /api/info are blocked; api.reddit.com/search still
 // works with the user's own Reddit session. See https://github.com/AdeelH/find-on-reddit/issues/59
@@ -7,7 +8,21 @@ export const SEARCH_API =
     "https://api.reddit.com/search?sort=top&t=all&limit=100&q=url:";
 export const DUPLICATES_API = "https://api.reddit.com/duplicates/";
 
-export async function findOnReddit(url, useCache = true, exact = true) {
+export const SOURCE_REDDIT = "reddit";
+
+/**
+ * `ytVideoId` is the full YouTube video ID when `url` is a YouTube video ID
+ * produced by processUrl(); the archive can only prefix-match full URLs.
+ * `onArchiveFallback` is called when Reddit blocks the search and the
+ * (slower) archive search begins.
+ */
+export async function findOnReddit(
+    url,
+    useCache = true,
+    exact = true,
+    ytVideoId = null,
+    onArchiveFallback = null,
+) {
     const query = encodeURIComponent(url);
     const [key, otherKey] = exact
         ? ["exact", "nonExact"]
@@ -18,12 +33,13 @@ export async function findOnReddit(url, useCache = true, exact = true) {
             posts: data[key].posts,
             fromCache: true,
             other: data[otherKey]?.posts.length,
+            source: data[key].source || SOURCE_REDDIT,
         };
     }
-    const results = await searchApi(url);
+    const results = await search(url, ytVideoId, onArchiveFallback);
     try {
-        await cachePosts(query, results.exact, true);
-        await cachePosts(query, results.nonExact, false);
+        await cachePosts(query, results.exact, true, results.source);
+        await cachePosts(query, results.nonExact, false, results.source);
     } catch (e) {
         console.log(e);
     }
@@ -31,18 +47,49 @@ export async function findOnReddit(url, useCache = true, exact = true) {
         posts: results[key],
         fromCache: false,
         other: results[otherKey].length,
+        source: results.source,
     };
+}
+
+async function search(url, ytVideoId, onArchiveFallback) {
+    try {
+        return await searchApi(url);
+    } catch (e) {
+        if (!e.blocked || !(await isArchiveFallbackEnabled())) {
+            throw e;
+        }
+        console.log(e);
+    }
+    onArchiveFallback?.();
+    try {
+        const posts = await searchArchive(url, ytVideoId);
+        return splitExact(url, posts, SOURCE_ARCHIVE);
+    } catch (e) {
+        throw new Error(
+            `Reddit blocked the search and the Arctic Shift archive failed: ${e.message}`,
+        );
+    }
+}
+
+async function isArchiveFallbackEnabled() {
+    const opts = await getOptions({ archiveFallback: true });
+    // undefined if options were saved before this setting existed
+    return opts.archiveFallback !== false;
 }
 
 // One search request serves both modes: exact matches are filtered out of its results.
 async function searchApi(url) {
     const query = encodeURIComponent(stripProtocol(url));
     const nonExact = await getPostsViaApi(`${SEARCH_API}${query}`);
+    return splitExact(url, nonExact, SOURCE_REDDIT);
+}
+
+function splitExact(url, nonExact, source) {
     const target = normalizeUrl(url);
     const exact = nonExact.filter(
         (p) => normalizeUrl(p.data.url || "") === target,
     );
-    return { exact, nonExact };
+    return { exact, nonExact, source };
 }
 
 function stripProtocol(url) {
@@ -118,7 +165,7 @@ async function buildResponseError(res) {
     );
 }
 
-export async function cachePosts(query, posts, exact) {
+export async function cachePosts(query, posts, exact, source = SOURCE_REDDIT) {
     const key = exact ? "exact" : "nonExact";
     const old_cache = await searchCache(query);
 
@@ -127,6 +174,7 @@ export async function cachePosts(query, posts, exact) {
     data[key] = {
         posts: posts,
         time: Date.now(),
+        source: source,
     };
     objectToStore[query] = data;
     await cache(objectToStore);
