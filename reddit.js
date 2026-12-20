@@ -13,12 +13,15 @@ export const SOURCE_REDDIT = "reddit";
 /**
  * `ytVideoId` is the full YouTube video ID when `url` is a YouTube video ID
  * produced by processUrl(); the archive can only prefix-match full URLs.
+ * `onArchiveFallback` is called when Reddit blocks the search and the
+ * (slower) archive search begins.
  */
 export async function findOnReddit(
     url,
     useCache = true,
     exact = true,
     ytVideoId = null,
+    onArchiveFallback = null,
 ) {
     const query = encodeURIComponent(url);
     const [key, otherKey] = exact
@@ -33,7 +36,7 @@ export async function findOnReddit(
             source: data[key].source || SOURCE_REDDIT,
         };
     }
-    const results = await search(url, ytVideoId);
+    const results = await search(url, ytVideoId, onArchiveFallback);
     try {
         await cachePosts(query, results.exact, true, results.source);
         await cachePosts(query, results.nonExact, false, results.source);
@@ -48,7 +51,7 @@ export async function findOnReddit(
     };
 }
 
-async function search(url, ytVideoId) {
+async function search(url, ytVideoId, onArchiveFallback) {
     try {
         return await searchApi(url);
     } catch (e) {
@@ -57,6 +60,7 @@ async function search(url, ytVideoId) {
         }
         console.log(e);
     }
+    onArchiveFallback?.();
     try {
         const posts = await searchArchive(url, ytVideoId);
         return splitExact(url, posts, SOURCE_ARCHIVE);

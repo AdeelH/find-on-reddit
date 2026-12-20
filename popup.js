@@ -146,7 +146,13 @@ function render(userClicked = false, isRetry = false) {
             let urlToSearch = processUrl(url, params.ignoreQs, isYt);
             let ytVideoId = isYt ? getYoutubeVideoId(url) : null;
 
-            return findOnReddit(urlToSearch, useCache, exactMatch, ytVideoId);
+            return findOnReddit(
+                urlToSearch,
+                useCache,
+                exactMatch,
+                ytVideoId,
+                () => setUiState("SEARCH_ARCHIVE"),
+            );
         })
         .then((searchResults) => {
             const posts = searchResults.posts;
@@ -281,6 +287,12 @@ function setUiState(state, params = null) {
             DOM.statusDiv.text("Searching ...");
             DOM.unavailableNotice.addClass("hidden");
             DOM.archiveNotice.addClass("hidden");
+            break;
+        }
+        case "SEARCH_ARCHIVE": {
+            DOM.statusDiv.text(
+                "Reddit blocked the search. Searching the Arctic Shift archive ...",
+            );
             break;
         }
         case "SEARCH_END": {
